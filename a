@@ -1,0 +1,49 @@
+import kotlinx.coroutines.*
+
+// 1. Clase datos
+data class PerfilUsuario(val nombreUsuario: String, val email: String)
+
+// 2. Jerarquía de Estados con sealed class
+sealed class ResultadoLogin {
+    data class Exito(val perfil: PerfilUsuario) : ResultadoLogin()
+    data class Error(val mensaje: String) : ResultadoLogin()
+    object Autenticando : ResultadoLogin()
+}
+
+// 3. Función suspend
+suspend fun autenticarUsuario(usuario: String, contrasena: String): ResultadoLogin {
+    println("Estado: Autenticando...") // mostrar el estado antes de validar
+    delay(2000L) // simula demora de red (2 segundos)
+
+    return if (usuario == "admin" && contrasena == "1234") {
+        ResultadoLogin.Exito(PerfilUsuario("Administrador", "admin@correo.com"))
+    } else {
+        ResultadoLogin.Error("Credenciales incorrectas")
+    }
+}
+// 4. Función runBlocking
+fun main() = runBlocking {
+    // Caso correcto
+    val resultado1 = autenticarUsuario("admin", "1234")
+    when (resultado1) {
+        is ResultadoLogin.Exito -> {
+            resultado1.perfil.let { perfil ->
+                println("✅ Login exitoso. Bienvenido: ${perfil.nombreUsuario}, Email: ${perfil.email}")
+            }
+        }
+        is ResultadoLogin.Error -> println("❌ Error: ${resultado1.mensaje}")
+        ResultadoLogin.Autenticando -> println("⏳ Autenticando usuario...")
+    }
+
+    // Caso incorrecto
+    val resultado2 = autenticarUsuario("usuario", "0000")
+    when (resultado2) {
+        is ResultadoLogin.Exito -> {
+            resultado2.perfil.let { perfil ->
+                println("✅ Login exitoso. Bienvenido: ${perfil.nombreUsuario}, Email: ${perfil.email}")
+            }
+        }
+        is ResultadoLogin.Error -> println("❌ Error: ${resultado2.mensaje}")
+        ResultadoLogin.Autenticando -> println("⏳ Autenticando usuario...")
+    }
+}
